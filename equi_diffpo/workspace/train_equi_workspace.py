@@ -272,11 +272,23 @@ class TrainEquiWorkspace(BaseWorkspace):
                         new_key = key.replace('/', '_')
                         metric_dict[new_key] = value
                     
-                    # We can't copy the last checkpoint here
-                    # since save_checkpoint uses threads.
-                    # therefore at this point the file might have been empty!
-                    topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
-
+                    # Derive test_mean_score from test_success_rate if not present
+                    monitor_key = cfg.checkpoint.topk.monitor_key
+                    if monitor_key not in metric_dict:
+                        # Try to derive from test_success_rate
+                        if 'test_success_rate' in metric_dict:
+                            metric_dict[monitor_key] = metric_dict['test_success_rate']
+                    
+                    # Get topk checkpoint path if we have the required metric
+                    if monitor_key in metric_dict:
+                        # We can't copy the last checkpoint here
+                        # since save_checkpoint uses threads.
+                        # therefore at this point the file might have been empty!
+                        topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
+                    else:
+                        # Required metric missing, skip topk checkpoint
+                        topk_ckpt_path = f"epoch={self.epoch:03d}-{monitor_key}=None.ckpt"
+                    
                     if topk_ckpt_path is not None:
                         self.save_checkpoint(path=topk_ckpt_path)
                 # ========= eval end for this epoch ==========

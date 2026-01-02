@@ -95,8 +95,8 @@ training:
   use_ema: True
   # training loop control
   # in epochs
-  rollout_every: ${eval:'1000 / ${n_demo}'}
-  checkpoint_every: ${eval:'1000 / ${n_demo}'}
+  rollout_every: ${eval:'5000 / ${n_demo}'} # TODO: change to 1000
+  checkpoint_every: ${eval:'2000 / ${n_demo}'} # TODO: change to 1000
   val_every: 1
   sample_every: 5
   # steps per epoch
