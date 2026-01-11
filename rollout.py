@@ -133,10 +133,22 @@ def main():
         ws.cfg.task_name = args.task
     ws.cfg.dataset_path = args.dataset
     if hasattr(ws.cfg.task, "env_runner"):
-        ws.cfg.task.env_runner.n_test = int(args.n_test)
+        env_runner_cfg = ws.cfg.task.env_runner
+        target = env_runner_cfg.get("_target_", "")
+        if "robomimic_image_runner" in target:
+            env_runner_cfg._target_ = "equi_diffpo.env_runner.robomimic_image_runner_rollout.RobomimicImageRunner"
+        env_runner_cfg.n_test = int(args.n_test)
+        if "n_test_vis" in env_runner_cfg:
+            env_runner_cfg.n_test_vis = int(args.n_test)
+        if "n_train" in env_runner_cfg:
+            env_runner_cfg.n_train = 0
+        if "n_train_vis" in env_runner_cfg:
+            env_runner_cfg.n_train_vis = 0
+        if "n_envs" in env_runner_cfg:
+            env_runner_cfg.n_envs = int(args.n_test)
         # ensure only test rollouts are run
-        if "run_train_rollouts" in ws.cfg.task.env_runner:
-            ws.cfg.task.env_runner.run_train_rollouts = False
+        if "run_train_rollouts" in env_runner_cfg:
+            env_runner_cfg.run_train_rollouts = False
     OmegaConf.resolve(ws.cfg)
 
     # 3) Dataset & normalizer
