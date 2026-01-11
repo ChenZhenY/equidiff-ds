@@ -60,6 +60,8 @@ class RobomimicImageRunner(BaseImageRunner):
             render_obs_key='agentview_image',
             fps=10,
             crf=22,
+            video_width=None,
+            video_height=None,
             past_action=False,
             abs_action=False,
             tqdm_interval_sec=5.0,
@@ -85,6 +87,12 @@ class RobomimicImageRunner(BaseImageRunner):
         if abs_action:
             env_meta['env_kwargs']['controller_configs']['control_delta'] = False
             rotation_transformer = RotationTransformer('axis_angle', 'rotation_6d')
+
+        render_kwargs = {}
+        if video_width is not None:
+            render_kwargs["width"] = int(video_width)
+        if video_height is not None:
+            render_kwargs["height"] = int(video_height)
 
         def env_fn():
             robomimic_env = create_env(
@@ -112,7 +120,8 @@ class RobomimicImageRunner(BaseImageRunner):
                         thread_count=1
                     ),
                     file_path=None,
-                    steps_per_render=steps_per_render
+                    steps_per_render=steps_per_render,
+                    **render_kwargs
                 ),
                 n_obs_steps=n_obs_steps,
                 n_action_steps=n_action_steps,
@@ -146,7 +155,8 @@ class RobomimicImageRunner(BaseImageRunner):
                         thread_count=1
                     ),
                     file_path=None,
-                    steps_per_render=steps_per_render
+                    steps_per_render=steps_per_render,
+                    **render_kwargs
                 ),
                 n_obs_steps=n_obs_steps,
                 n_action_steps=n_action_steps,

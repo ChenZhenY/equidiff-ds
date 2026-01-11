@@ -154,3 +154,9 @@ metric1.py
 grouped_xyz.png
 all_xyz.png
 1.png
+
+
+rollouts
+scripts/*.sh
+scripts/*.out
+scripts/*.err

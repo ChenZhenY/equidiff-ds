@@ -116,7 +116,20 @@ class RobomimicImageWrapper(gym.Env):
         obs = self.get_observation(raw_obs)
         return obs, reward, done, info
     
-    def render(self, mode='rgb_array'):
+    def render(self, mode='rgb_array', **kwargs):
+        if ('width' in kwargs) or ('height' in kwargs) or ('camera_name' in kwargs):
+            cam = kwargs.get('camera_name', self.render_obs_key.replace('_image', ''))
+            w = kwargs.get('width', 480)
+            h = kwargs.get('height', 480)
+            if w is None:
+                w = 480
+            if h is None:
+                h = 480
+            img = self.env.render(mode=mode, camera_name=cam, width=w, height=h)
+            if img.dtype != np.uint8:
+                img = (img * 255).astype(np.uint8)
+            return img
+
         if self.render_cache is None:
             raise RuntimeError('Must run reset or step before render.')
         img = np.moveaxis(self.render_cache, 0, -1)
