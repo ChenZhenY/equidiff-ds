@@ -17,7 +17,6 @@ class RobomimicImageWrapper(gym.Env):
         self.env = env
         self.render_obs_key = render_obs_key
         self.init_state = init_state
-        self.seed_state_map = dict()
         self._seed = None
         self.shape_meta = shape_meta
         self.render_cache = None
@@ -93,15 +92,9 @@ class RobomimicImageWrapper(gym.Env):
         elif self._seed is not None:
             # reset to a specific seed
             seed = self._seed
-            if seed in self.seed_state_map:
-                # env.reset is expensive, use cache
-                raw_obs = self.env.reset_to({'states': self.seed_state_map[seed]})
-            else:
-                # robosuite's initializes all use numpy global random state
-                np.random.seed(seed=seed)
-                raw_obs = self.env.reset()
-                state = self.env.get_state()['states']
-                self.seed_state_map[seed] = state
+            # robosuite's initializers use numpy global random state
+            np.random.seed(seed=seed)
+            raw_obs = self.env.reset()
             self._seed = None
         else:
             # random reset
