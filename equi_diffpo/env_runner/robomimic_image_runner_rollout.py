@@ -268,42 +268,54 @@ class RobomimicImageRunner(BaseImageRunner):
 
         def _init_motion(e):
             base = e.env.env.env
-            if not hasattr(base, "_obj_dir"):
-                base._obj_dir = 1
-            base._accum_steps = 0
+            sim = base.env.sim
+            if not hasattr(sim, "_obj_dir"):
+                sim._obj_dir = 1
+            sim._accum_steps = 0
+            if not hasattr(sim, "_state_time_offset"):
+                state_dim = sim.get_state().flatten().shape[0]
+                expected_no_time = sim.model.nq + sim.model.nv + sim.model.na
+                sim._state_time_offset = 1 if state_dim == expected_no_time + 1 else 0
 
         def _move_obj_fn(e, n_sim_steps, idx=obj_y_idx, dy=step_dy, y_min=min_y, y_max=max_y, every=n_move):
             base = e.env.env.env
-            if not hasattr(base, "_obj_dir"):
-                base._obj_dir = 1
-                base._accum_steps = 0
+            sim = base.env.sim
+            if not hasattr(sim, "_obj_dir"):
+                sim._obj_dir = 1
+                sim._accum_steps = 0
 
-            base._accum_steps += int(n_sim_steps)
-            n_moves = base._accum_steps // every
-            base._accum_steps = base._accum_steps % every
+            sim._accum_steps += int(n_sim_steps)
+            n_moves = sim._accum_steps // every
+            sim._accum_steps = sim._accum_steps % every
 
             if n_moves <= 0:
                 return
 
-            st = base.get_state()
-            y = float(st["states"][idx])
+            if not hasattr(sim, "_state_time_offset"):
+                state_dim = sim.get_state().flatten().shape[0]
+                expected_no_time = sim.model.nq + sim.model.nv + sim.model.na
+                sim._state_time_offset = 1 if state_dim == expected_no_time + 1 else 0
+            qpos_idx = idx - sim._state_time_offset
+            if qpos_idx < 0 or qpos_idx >= sim.model.nq:
+                raise ValueError(f"obj_y_idx {idx} maps to invalid qpos index {qpos_idx}")
+            y = float(sim.data.qpos[qpos_idx])
 
             for _ in range(int(n_moves)):
-                step = dy * base._obj_dir
+                step = dy * sim._obj_dir
                 y_new = y + step
                 if y_new > y_max:
                     overflow = y_new - y_max
-                    base._obj_dir = -1
+                    sim._obj_dir = -1
                     y = y_max - overflow
                 elif y_new < y_min:
                     under = y_min - y_new
-                    base._obj_dir = 1
+                    sim._obj_dir = 1
                     y = y_min + under
                 else:
                     y = y_new
 
-            st["states"][idx] = np.clip(y, y_min, y_max)
-            base.reset_to(st)
+            sim.data.qpos[qpos_idx] = np.clip(y, y_min, y_max)
+            sim.forward()
 
         def _noop_fn(e):
             return
